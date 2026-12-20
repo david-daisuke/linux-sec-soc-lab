@@ -6,6 +6,7 @@
 
 # Runtime data & logs
 logs/
+reports/
 *.log
 grafana-data/
 loki-data/

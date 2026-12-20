@@ -123,6 +123,34 @@ services:
     networks:
       - soc-net
 
+  vuln-demo:
+    build:
+      context: ./vuln-demo
+    container_name: soc-vuln-demo
+    profiles: ["vuln-lab"]
+    ports:
+      - "127.0.0.1:${VULN_DEMO_PORT:-8081}:8081"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - soc-net
+
+  trivy-scan:
+    image: aquasec/trivy:0.58.1
+    container_name: soc-trivy-scan
+    profiles: ["security"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./reports:/reports
+    command: ["image", "--severity", "HIGH,CRITICAL", "--format", "table", "nginx:1.27-alpine"]
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   soc-net:
     driver: bridge

@@ -173,11 +173,58 @@ bash linux-hardening/verify.sh
 ## 🔄 CI/CD 自動検証（GitHub Actions）
 
 PR / `main` ブランチへの push 時に、[.github/workflows/ci.yml](.github/workflows/ci.yml) が以下を自動チェックします：
-- `docker compose config --quiet`（Compose 定義の検証）
-- `python3 -m py_compile simulator/simulate_traffic.py`（Python 構文チェック）
-- JSON / YAML ファイルの構文チェック
-- `shellcheck`（シェルスクリプトの静的解析）
-- `nginx -t`（Nginx コンテナ内での設定テスト）
+- **基本検証 (`validate`)**
+  - `docker compose config --quiet`（Compose 定義の検証）
+  - `python3 -m py_compile`（`simulator/simulate_traffic.py` と `vuln-demo/app.py` の構文チェック）
+  - JSON / YAML ファイルの構文チェック
+  - `shellcheck`（シェルスクリプトの静的解析）
+  - `nginx -t`（Nginx コンテナ内での設定テスト）
+- **セキュリティ自動検査 (`security-scan`)**
+  - Trivy によるファイルシステム検査（`vuln`, `misconfig`, `secret`）
+  - `vuln-demo` イメージのビルド & Trivy CVE 脆弱性スキャン
+
+---
+
+## 🧪 v2 新機能：CVE 脆弱性スキャン / SBOM / 対策前 vs 対策後デモ
+
+### 1. Trivy で CVE スキャン & SBOM（ソフトウェア部品表）生成
+ローカルに Trivy をインストールしなくても、Docker コンテナ経由でそのまま実行できます。
+
+**Windows (PowerShell):**
+```powershell
+# デフォルト (nginx:1.27-alpine) をスキャン
+.\security\run_cve_scan.ps1
+
+# 旧バージョンで CVE 検出を体験したい場合
+.\security\run_cve_scan.ps1 -TargetImage "nginx:1.20-alpine"
+```
+
+**macOS / Linux / WSL:**
+```bash
+bash security/run_cve_scan.sh nginx:1.27-alpine
+```
+
+結果は `reports/` に以下が出力されます（`.gitignore` で除外済み）：
+- `*-cve.json`: CVE 一覧レポート（深刻度 `LOW`〜`CRITICAL`）
+- `*-sbom.json`: CycloneDX 形式の SBOM（ソフトウェア部品表）
+
+結果の読み方は [security/README.md](security/README.md) にまとめています。
+
+### 2. 脆弱なアプリ vs 堅牢化したアプリの比較デモ (`vuln-demo`)
+**明示的に `--profile vuln-lab` を付けたときだけ**、非 root・`read_only`・`127.0.0.1:8081` 限定で起動する安全な教育用デモです。
+
+```bash
+docker compose --profile vuln-lab up -d --build vuln-demo
+```
+
+ブラウザや `curl` で **対策前 (`/vuln/*`)** と **対策後 (`/safe/*`)** の違いを比較できます：
+
+| 脆弱性パターン | 対策前（脆弱） | 対策後（安全） |
+|---|---|---|
+| SQL インジェクション | `http://127.0.0.1:8081/vuln/user?name=alice%27%20OR%20%271%27=%271`（全件取得） | `http://127.0.0.1:8081/safe/user?name=alice%27%20OR%20%271%27=%271`（0件） |
+| 反射型 XSS | `http://127.0.0.1:8081/vuln/echo?msg=%3Cscript%3Ealert(1)%3C/script%3E` | `http://127.0.0.1:8081/safe/echo?msg=%3Cscript%3Ealert(1)%3C/script%3E`（エスケープ済み） |
+| パストラバーサル | `http://127.0.0.1:8081/vuln/file?name=../secret_mock.txt`（ダミー秘密ファイル閲覧） | `http://127.0.0.1:8081/safe/file?name=../secret_mock.txt`（`403` 遮断） |
+| デバッグ情報露出 | `http://127.0.0.1:8081/vuln/debug` | `http://127.0.0.1:8081/safe/debug`（`403` 遮断） |
 
 ---
 
@@ -185,14 +232,16 @@ PR / `main` ブランチへの push 時に、[.github/workflows/ci.yml](.github/
 
 ```text
 linux-sec-soc-lab/
-├── docker-compose.yml              # ワンコマンド起動定義
+├── docker-compose.yml              # ワンコマンド起動定義 (test / vuln-lab / security profile)
 ├── .env.example                    # 環境変数サンプル
 ├── docs/images/                    # README 用の動作確認スクリーンショット
 ├── nginx/                          # 防御設定・検証用HTML/JSON
-├── monitoring/                     # Loki / Promtail / Prometheus / Grafana
+├── monitoring/                     # Loki / Promtail / Prometheus / Grafana (円グラフ含む)
 ├── simulator/simulate_traffic.py   # 模擬トラフィック・防御検証スクリプト
+├── vuln-demo/                      # 対策前 vs 対策後 比較用サンプルアプリ (read_only / 非root)
+├── security/                       # Trivy CVE スキャン & SBOM 生成スクリプト
 ├── linux-hardening/                # 実 Linux 向け harden.sh / verify.sh
-└── .github/workflows/ci.yml        # GitHub Actions 自動検証
+└── .github/workflows/ci.yml        # GitHub Actions 自動検証 + Trivy セキュリティスキャン
 ```
 
 ---
