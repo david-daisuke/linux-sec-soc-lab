@@ -151,6 +151,19 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  forensics-capture:
+    image: python:3.12-alpine
+    container_name: soc-forensics-capture
+    profiles: ["forensics"]
+    working_dir: /app
+    volumes:
+      - ./forensics:/app:ro
+      - nginx_logs:/var/log/nginx:ro
+      - ./reports:/reports
+    command: ["python", "collect_evidence.py"]
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   soc-net:
     driver: bridge

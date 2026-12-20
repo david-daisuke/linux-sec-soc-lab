@@ -538,7 +538,8 @@ for title, expected in checks:
           <h3>6. 防御・対策（どう守ればいい？）</h3>
           <ul class="pretty">${defHtml}</ul>
 
-          <h3>7. Grafana / Loki で異常ログを探すクエリ例</h3>
+          <h3>7. 攻撃の痕跡を検索するクエリ例（⚠️ Prometheus ではなく <strong>Grafana → Explore → Loki</strong>）</h3>
+          <p class="muted">Grafana（<a href="http://127.0.0.1:13000/explore" target="_blank" rel="noopener noreferrer">http://127.0.0.1:13000/explore</a>）を開き、データソースで <strong>Loki</strong> を選んで貼り付けてください。</p>
           <pre>${escapeHtml(item.lokiQuery)}</pre>
         </div>
       `;

@@ -18,8 +18,8 @@ jobs:
       - name: Validate Docker Compose syntax
         run: docker compose -f docker-compose.yml config --quiet
 
-      - name: Validate Python simulator and vuln-demo syntax
-        run: python3 -m py_compile simulator/simulate_traffic.py vuln-demo/app.py
+      - name: Validate Python simulator, vuln-demo, and forensics syntax
+        run: python3 -m py_compile simulator/simulate_traffic.py vuln-demo/app.py forensics/collect_evidence.py
 
       - name: Validate YAML and JSON files
         run: |

@@ -226,6 +226,20 @@ docker compose --profile vuln-lab up -d --build vuln-demo
 | パストラバーサル | `http://127.0.0.1:8081/vuln/file?name=../secret_mock.txt`（ダミー秘密ファイル閲覧） | `http://127.0.0.1:8081/safe/file?name=../secret_mock.txt`（`403` 遮断） |
 | デバッグ情報露出 | `http://127.0.0.1:8081/vuln/debug` | `http://127.0.0.1:8081/safe/debug`（`403` 遮断） |
 
+### 3. 攻撃の痕跡をファイルに残す（フォレンジック証拠保全）
+以下のコマンドを実行すると、Nginx の構造化 JSON ログから **攻撃・遮断イベントだけを抽出** して `reports/attack-evidence/` に保存します：
+
+```bash
+docker compose --profile forensics run --rm forensics-capture
+```
+
+生成される証拠ファイル：
+- `reports/attack-evidence/attack-summary.txt`（攻撃種別・IP・狙われたURL TOP10 のサマリー）
+- `reports/attack-evidence/attack-events.jsonl`（攻撃・遮断ログのみを抽出した生データ）
+- `reports/attack-evidence/timeline.csv`（Excel / スプレッドシートで開けるタイムライン）
+
+> **ログ検索時の注意**：`{job="nginx", attack_tag="path_traversal"}` のようなクエリは **Prometheus ではなく、Grafana → Explore → データソース `Loki`** に入力してください。
+
 ---
 
 ## 📁 ファイル構成
