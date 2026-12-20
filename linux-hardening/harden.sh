@@ -17,7 +17,7 @@ run_cmd() {
     echo "[DRY-RUN] $*"
   else
     echo "[APPLY]   $*"
-    eval "$@"
+    "$@"
   fi
 }
 
@@ -48,12 +48,12 @@ EOF
 fi
 
 # 2. Configure UFW default-deny firewall
-run_cmd "ufw default deny incoming"
-run_cmd "ufw default allow outgoing"
-run_cmd "ufw allow 22/tcp comment 'SSH'"
-run_cmd "ufw allow 80/tcp comment 'HTTP'"
-run_cmd "ufw allow 443/tcp comment 'HTTPS'"
-run_cmd "ufw --force enable"
+run_cmd ufw default deny incoming
+run_cmd ufw default allow outgoing
+run_cmd ufw allow 22/tcp comment 'SSH'
+run_cmd ufw allow 80/tcp comment 'HTTP'
+run_cmd ufw allow 443/tcp comment 'HTTPS'
+run_cmd ufw --force enable
 
 # 3. Enable fail2ban SSH jail
 F2B_JAIL="/etc/fail2ban/jail.d/sshd-local.conf"
