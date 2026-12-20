@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVE Explorer — Linux Security &amp; Mini-SOC Lab</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --crit: #ef4444;
+      --high: #f97316;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      line-height: 1.65;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .badge-info { background: #0c4a6e; color: #bae6fd; }
+    .badge-crit { background: #7f1d1d; color: #fecaca; }
+    .badge-high { background: #7c2d12; color: #fed7aa; }
+    .badge-med  { background: #713f12; color: #fef08a; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    h1 { margin: 0 0 0.4rem; font-size: 1.6rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+    h3 { margin: 1.1rem 0 0.4rem; font-size: 0.98rem; color: #bae6fd; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .search-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      font-size: 1rem;
+    }
+    button {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1.2rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+    .chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; }
+    pre {
+      background: var(--panel-2);
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.9rem;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      margin: 0.4rem 0 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .meta-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+    .meta-label { color: var(--muted); font-size: 0.78rem; }
+    .meta-value { font-size: 1.05rem; font-weight: 700; margin-top: 0.15rem; }
+    .notice {
+      border-left: 4px solid var(--ok);
+      background: rgba(16, 185, 129, 0.08);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      margin-top: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a href="/">&larr; トップページに戻る</a>
+      <span class="badge badge-info">DEFENSIVE EDUCATION VIEWER</span>
+    </div>
+
+    <div class="card">
+      <h1>CVE 脆弱性 解説ビューア</h1>
+      <p class="muted">
+        CVE 番号を入力すると、<strong>脆弱性の仕組み・影響・攻撃者の確認観点（概念/擬似フロー）・防御＆検知方法</strong>を表示します。<br />
+        内蔵の代表 CVE はオフラインでも即表示でき、それ以外の CVE は NVD 公開 API（オンライン時）から取得します。
+      </p>
+
+      <div class="search-row">
+        <input id="cveInput" type="text" placeholder="例: CVE-2021-44228 / CVE-2021-41773 / CVE-2024-6387" value="CVE-2021-41773" />
+        <button id="searchBtn" type="button">解説を表示</button>
+      </div>
+
+      <div class="chips" id="presetChips"></div>
+
+      <div class="notice">
+        <strong>安全方針：</strong> このページは防御・学習目的のため、実際に悪用可能な攻撃コード（エクスプロイト）は生成・掲載しません。仕組みの理解・確認観点・パッチ適用・SOC 検知ルールに焦点を当てています。
+      </div>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const CVE_CATALOG = {
+      "CVE-2021-44228": {
+        title: "Log4Shell (Apache Log4j2 JNDI インジェクション)",
+        severity: "CRITICAL",
+        cvss: "10.0",
+        category: "Remote Code Execution / Input Injection",
+        summary: "Apache Log4j2 のログ出力処理が特定の文字列パターンを解釈してしまうことで、外部サーバーへの参照が発生し、最悪の場合リモートコード実行につながる重大脆弱性です。",
+        mechanism: "ユーザー入力（User-Agent や検索ワードなど）を検証せずそのままログ出力に渡したとき、メッセージ補間（Lookup 機能）が意図せず解釈されるのが原因です。",
+        attackerFlow: [
+          "1. 攻撃者はログに記録されやすい入力箇所（HTTPヘッダー、ログインID、検索欄）を特定する。",
+          "2. 特殊な Lookup 形式の文字列を埋め込んだリクエストを送信する。",
+          "3. 脆弱なサーバー側が外部サーバーへの名前解決/通信を行うか（コールバック有無）を観察して影響を判定する。"
+        ],
+        pseudoConcept: `# 概念フロー（非悪用の疑似コード）
+user_input = request.headers["User-Agent"]   # 例: 未検証の外部入力
+logger.info("Access from: " + user_input)    # 脆弱版では文字列内の Lookup が評価される
+
+# 安全側の確認観点:
+# - アプリが不要な外部送信（Egress）を行わないこと
+# - 入力に特殊構文が含まれても単なるテキストとして扱うこと`,
+        defense: [
+          "Log4j2 を修正版（2.17.1 以降など）へアップデートする。",
+          "サーバーから外部への不要なアウトバウンド通信（LDAP/DNS/HTTP）をファイアウォールで遮断する。",
+          "WAF / リバースプロキシで不審な Lookup パターンを検知・遮断し、ログにタグ付けする。"
+        ],
+        lokiQuery: '{job="nginx"} |= "jndi" or status="403"'
+      },
+      "CVE-2021-41773": {
+        title: "Apache HTTP Server パストラバーサル",
+        severity: "HIGH",
+        cvss: "7.5",
+        category: "Path Traversal (CWE-22)",
+        summary: "Apache HTTP Server 2.4.49 におけるパス正規化処理の不備により、URL エンコードされた上位ディレクトリ指定がフィルタをすり抜け、公開ディレクトリ外のファイルが参照される脆弱性です。",
+        mechanism: "パス検証処理で想定していない形式のエンコード（パーセントエンコード等）を正しく正規化せず、ルート境界チェックを回避できてしまいます。",
+        attackerFlow: [
+          "1. サーバー応答ヘッダー等から影響対象バージョン（例: 2.4.49）の稼働有無を調べる。",
+          "2. 通常の '../' が 400/403 で弾かれるか確認した後、エンコード形式を変えて境界チェックの抜けを検査する。",
+          "3. 公開ディレクトリ外へのアクセスが拒否される（403/404 になる）かを確認する。"
+        ],
+        pseudoConcept: `# 概念フロー（防御テスト観点）
+target_paths = [
+  "/../../../etc/passwd",                 # 生パス（通常 Nginx が 400 で拒否）
+  "/api/status?file=..%2F..%2Fetc%2Fpasswd" # エンコード版（本ラボは 403 で遮断）
+]
+# 本ラボの vuln-demo では対策前(/vuln/file) と 対策後(/safe/file) を安全に比較可能`,
+        defense: [
+          "Web サーバーを修正版へアップデートする。",
+          "リバースプロキシ（Nginx）の server_tokens を off にしてバージョン露出を防ぐ。",
+          "アプリ側で Path.resolve() 等を用いて許可ディレクトリ配下であることを必ず検証する。"
+        ],
+        lokiQuery: '{job="nginx", attack_tag="path_traversal"}'
+      },
+      "CVE-2014-6271": {
+        title: "Shellshock (GNU Bash 環境変数インジェクション)",
+        severity: "CRITICAL",
+        cvss: "9.8",
+        category: "OS Command Injection (CWE-78)",
+        summary: "GNU Bash が関数定義を含む環境変数を読み込む際、定義の後ろに書かれた文字列まで解釈・実行してしまう脆弱性です。CGI 経由で HTTP ヘッダーから悪用される事例が有名です。",
+        mechanism: "CGI スクリプトは HTTP リクエストのヘッダーを環境変数として子プロセス（Bash）に渡すため、古い Bash では環境変数の値が意図せずコマンド解釈されました。",
+        attackerFlow: [
+          "1. 古い CGI エンドポイントや Bash を呼び出すインターフェースを特定する。",
+          "2. レスポンス時間やヘッダー変化などの無害な副作用で、環境変数が解釈されるかを検証する。"
+        ],
+        pseudoConcept: `# 概念フロー（非悪用の疑似コード）
+# HTTPヘッダー -> 環境変数 HTTP_USER_AGENT -> 古い Bash が関数定義以降を解釈
+# 対策後 Bash では関数定義の終端以降を無視し、単なる文字列として扱う`,
+        defense: [
+          "OS の Bash パッケージを最新版へ更新する。",
+          "不要な CGI 機能を無効化し、入力値をシェルへ直接渡さない実装にする。"
+        ],
+        lokiQuery: '{job="nginx", status="403"}'
+      },
+      "CVE-2017-5638": {
+        title: "Apache Struts2 Content-Type OGNL インジェクション",
+        severity: "CRITICAL",
+        cvss: "10.0",
+        category: "Remote Code Execution / Expression Injection",
+        summary: "Apache Struts2 のファイルアップロード処理（Jakarta Multipart parser）において、不正な Content-Type ヘッダーのエラーメッセージ組み立て時に式（OGNL）が評価されてしまう脆弱性です。",
+        mechanism: "エラーメッセージにユーザー由来の HTTP ヘッダー値をそのまま埋め込み、それが式評価エンジンに渡ってしまうことが原因です。",
+        attackerFlow: [
+          "1. Struts2 ベースのフォームやファイルアップロードエンドポイントを探索する。",
+          "2. 想定外の Content-Type ヘッダーを送った際のエラー応答差を観察する。"
+        ],
+        pseudoConcept: `# 概念フロー（非悪用の疑似コード）
+header = request.headers["Content-Type"]
+# 脆弱版: エラー文字列整形の過程で header を式として評価
+# 対策版: header を単なるプレーンテキストとして扱い、許可リストで検証`,
+        defense: [
+          "Apache Struts2 を修正版へアップデートする。",
+          "リバースプロキシ / WAF で Content-Type ヘッダーの形式チェックを行う。",
+          "コンテナを非 root・最小権限（read_only）で動かして被害範囲を最小化する。"
+        ],
+        lokiQuery: '{job="nginx"} | status=~"400|403|500"'
+      },
+      "CVE-2023-44487": {
+        title: "HTTP/2 Rapid Reset (DoS / 大量リクエスト攻撃)",
+        severity: "HIGH",
+        cvss: "7.5",
+        category: "Denial of Service (Resource Exhaustion)",
+        summary: "HTTP/2 のストリーム作成と即時キャンセル（RST_STREAM）を高速に繰り返すことで、サーバー側の同時接続数制限を回避しながら CPU/メモリを枯渇させる DoS 手法です。",
+        mechanism: "クライアントがストリームを開いた直後にキャンセルしても、サーバー側はリクエスト処理を開始・破棄するコストを負担し続けるため非対称な負荷が発生します。",
+        attackerFlow: [
+          "1. サーバーが HTTP/2 をサポートしているかを確認する。",
+          "2. 通常の同時接続制限を超えない範囲で大量のリクエスト生成と中断を繰り返し、サービスを遅延・停止させる。"
+        ],
+        pseudoConcept: `# 本ラボでの安全な防御検証例（バースト / レート制限テスト）
+python3 simulator/simulate_traffic.py --target http://127.0.0.1:8080 --burst-count 20
+# 期待結果: しきい値超過リクエストが HTTP 429 (Too Many Requests) で遮断される`,
+        defense: [
+          "Web サーバー / ロードバランサを HTTP/2 Rapid Reset 対策版へ更新する。",
+          "Nginx の limit_req（レート制限）や接続数制限を有効にする。",
+          "Prometheus の HighRequestBurstDetected のような急増アラートで早期検知する。"
+        ],
+        lokiQuery: '{job="nginx", status="429"}'
+      },
+      "CVE-2024-6387": {
+        title: "regreSSHion (OpenSSH シグナルハンドラ競合状態)",
+        severity: "HIGH",
+        cvss: "8.1",
+        category: "Race Condition (CWE-362)",
+        summary: "glibc ベースの Linux 上で動作する OpenSSH サーバー（sshd）のシグナルハンドラ内で非同期シグナル安全でない関数が呼ばれることに起因する競合状態の脆弱性です。",
+        mechanism: "認証タイムアウト（LoginGraceTime）発生時の割り込み処理におけるレースコンディションがトリガーとなります。",
+        attackerFlow: [
+          "1. 対象ホストの SSH バナーから影響を受ける OpenSSH バージョンか確認する。",
+          "2. LoginGraceTime に合わせたタイミングで接続を繰り返す（実環境では長時間の試行が必要）。"
+        ],
+        pseudoConcept: `# 防御チェック観点（本ラボ linux-hardening/verify.sh）
+# - OpenSSH を修正版へ更新する
+# - そもそも SSH(22) をインターネット全体に公開しない（UFW / VPN 制限）
+# - fail2ban で繰り返し失敗する接続元 IP を自動遮断する`,
+        defense: [
+          "OpenSSH パッケージを修正版へアップデートする。",
+          "ファイアウォール（UFW 等）で SSH 接続元 IP を管理者/VPN に限定する。",
+          "fail2ban・auditd を有効化して異常な接続試行を自動遮断・記録する。"
+        ],
+        lokiQuery: '{job="nginx", attack_tag="recon_scan"}'
+      }
+    };
+
+    const chipsEl = document.getElementById("presetChips");
+    const inputEl = document.getElementById("cveInput");
+    const resultEl = document.getElementById("result");
+
+    Object.keys(CVE_CATALOG).forEach((id) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = id;
+      btn.onclick = () => {
+        inputEl.value = id;
+        lookupCVE(id);
+      };
+      chipsEl.appendChild(btn);
+    });
+
+    function severityClass(sev) {
+      const s = (sev || "").toUpperCase();
+      if (s === "CRITICAL") return "badge-crit";
+      if (s === "HIGH") return "badge-high";
+      return "badge-med";
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderLocal(id, item) {
+      const flowHtml = item.attackerFlow.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+      const defHtml = item.defense.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+      resultEl.innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+            <h2>${escapeHtml(id)}: ${escapeHtml(item.title)}</h2>
+            <span class="badge ${severityClass(item.severity)}">${escapeHtml(item.severity)} (CVSS ${escapeHtml(item.cvss)})</span>
+          </div>
+          <div class="grid" style="margin-top:0.8rem;">
+            <div class="meta-box">
+              <div class="meta-label">分類</div>
+              <div class="meta-value">${escapeHtml(item.category)}</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">データソース</div>
+              <div class="meta-value">内蔵セキュリティ解説カタログ</div>
+            </div>
+          </div>
+
+          <h3>概要</h3>
+          <p>${escapeHtml(item.summary)}</p>
+
+          <h3>なぜ起きるのか（発生メカニズム）</h3>
+          <p>${escapeHtml(item.mechanism)}</p>
+
+          <h3>攻撃側の視点・確認フロー（概念）</h3>
+          <ul>${flowHtml}</ul>
+          <pre>${escapeHtml(item.pseudoConcept)}</pre>
+
+          <h3>防御・対策（このラボでの実践）</h3>
+          <ul>${defHtml}</ul>
+
+          <h3>Grafana / Loki で探すときのクエリ例</h3>
+          <pre>${escapeHtml(item.lokiQuery)}</pre>
+        </div>
+      `;
+    }
+
+    async function lookupCVE(raw) {
+      const id = raw.trim().toUpperCase();
+      if (!/^CVE-\d{4}-\d{4,}$/.test(id)) {
+        resultEl.innerHTML = `<div class="card"><p>正しい形式で入力してください（例: <code>CVE-2021-44228</code>）。</p></div>`;
+        return;
+      }
+
+      if (CVE_CATALOG[id]) {
+        renderLocal(id, CVE_CATALOG[id]);
+        return;
+      }
+
+      resultEl.innerHTML = `<div class="card"><p class="muted">${escapeHtml(id)} を NVD 公開 API から検索しています...</p></div>`;
+      try {
+        const res = await fetch(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const vuln = data.vulnerabilities && data.vulnerabilities[0] && data.vulnerabilities[0].cve;
+        if (!vuln) {
+          resultEl.innerHTML = `<div class="card"><p>NVD に ${escapeHtml(id)} の情報が見つかりませんでした。</p></div>`;
+          return;
+        }
+        const descObj = (vuln.descriptions || []).find((d) => d.lang === "en") || (vuln.descriptions || [])[0];
+        const description = descObj ? descObj.value : "No description available.";
+        const metric =
+          (vuln.metrics?.cvssMetricV31?.[0]?.cvssData) ||
+          (vuln.metrics?.cvssMetricV30?.[0]?.cvssData) ||
+          (vuln.metrics?.cvssMetricV2?.[0]?.cvssData) ||
+          null;
+        const severity = metric ? (metric.baseSeverity || "UNKNOWN") : "UNKNOWN";
+        const score = metric ? metric.baseScore : "N/A";
+        const refs = (vuln.references || []).slice(0, 5)
+          .map((r) => `<li><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.url)}</a></li>`)
+          .join("");
+
+        resultEl.innerHTML = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+              <h2>${escapeHtml(id)}</h2>
+              <span class="badge ${severityClass(severity)}">${escapeHtml(severity)} (CVSS ${escapeHtml(score)})</span>
+            </div>
+            <h3>概要（NVD 公式データ）</h3>
+            <p>${escapeHtml(description)}</p>
+            <h3>攻撃側の確認観点・防御の基本</h3>
+            <ul>
+              <li>対象ソフトウェアのバージョンが影響範囲に含まれるか、<code>security/run_cve_scan.ps1</code>（Trivy）や SBOM で確認する。</li>
+              <li>修正版（Fixed Version）が提供されている場合は速やかにアップデートし、CI/CD のセキュリティスキャンで再発を防ぐ。</li>
+              <li>一時的に更新できない場合は、WAF / リバースプロキシ / ファイアウォールで影響経路を制限し、Grafana/Loki で異常ログを監視する。</li>
+            </ul>
+            <h3>公式参照リンク</h3>
+            <ul>${refs || "<li>なし</li>"}</ul>
+          </div>
+        `;
+      } catch (err) {
+        resultEl.innerHTML = `
+          <div class="card">
+            <h3>${escapeHtml(id)} の外部取得に失敗しました</h3>
+            <p class="muted">ネットワーク制限または NVD API の一時的な制限が考えられます（${escapeHtml(err.message)}）。上のプリセットボタン（内蔵カタログ）からいつでも閲覧できます。</p>
+          </div>
+        `;
+      }
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", () => lookupCVE(inputEl.value));
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") lookupCVE(inputEl.value);
+    });
+
+    lookupCVE(inputEl.value);
+  </script>
+</body>
+</html>
