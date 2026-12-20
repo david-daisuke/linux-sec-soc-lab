@@ -65,22 +65,25 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Trivy misconfiguration & vulnerability scan (filesystem)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,misconfig,secret
-          severity: HIGH,CRITICAL
-          exit-code: "0"
-          format: table
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            aquasec/trivy:0.58.1 fs \
+            --scanners vuln,misconfig,secret \
+            --severity HIGH,CRITICAL \
+            --exit-code 0 \
+            --format table \
+            /src
 
       - name: Build vuln-demo image for CVE inspection
         run: docker build -t linux-sec-soc-lab/vuln-demo:ci ./vuln-demo
 
       - name: Run Trivy CVE scan on vuln-demo image
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: linux-sec-soc-lab/vuln-demo:ci
-          severity: HIGH,CRITICAL
-          exit-code: "0"
-          format: table
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            aquasec/trivy:0.58.1 image \
+            --severity HIGH,CRITICAL \
+            --exit-code 0 \
+            --format table \
+            linux-sec-soc-lab/vuln-demo:ci
