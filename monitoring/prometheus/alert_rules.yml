@@ -1,0 +1,21 @@
+groups:
+  - name: soc_security_alerts
+    interval: 10s
+    rules:
+      - alert: TargetWebDown
+        expr: nginx_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "保護対象 Web サーバーが応答していません"
+          description: "nginx-exporter が target-web の /stub_status に接続できません。"
+
+      - alert: HighRequestBurstDetected
+        expr: rate(nginx_http_requests_total[1m]) > 5
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: "短時間のトラフィック急増（バースト/DoS疑い）を検知"
+          description: "直近1分間の平均リクエスト数が 5 req/s を超えています (現在値: {{ $value | printf \"%.2f\" }} req/s)。"

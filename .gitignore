@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+*.local
+*.pem
+*.key
+
+# Runtime data & logs
+logs/
+*.log
+grafana-data/
+loki-data/
+prometheus-data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

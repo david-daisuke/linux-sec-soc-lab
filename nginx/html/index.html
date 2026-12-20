@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux Security &amp; Mini-SOC Lab</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 560px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .badge {
+      display: inline-block;
+      background: #065f46;
+      color: #a7f3d0;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    h1 { margin: 0 0 0.75rem; font-size: 1.5rem; }
+    p { color: #94a3b8; line-height: 1.6; margin: 0 0 1rem; }
+    ul { color: #cbd5e1; padding-left: 1.2rem; line-height: 1.8; }
+    code { background: #0f172a; padding: 0.15rem 0.4rem; border-radius: 4px; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">PROTECTED TARGET</span>
+    <h1>Linux Security &amp; Mini-SOC Lab</h1>
+    <p>このページは Docker 内部ネットワークで保護されている検証用 Web サーバーです。</p>
+    <ul>
+      <li>構造化 JSON アクセスログ → <code>Promtail</code> → <code>Loki</code></li>
+      <li>レート制限 (<code>429</code>) / 攻撃シグネチャ遮断 (<code>403</code>)</li>
+      <li>メトリクス監視 &amp; アラート → <code>Prometheus</code> → <code>Grafana</code></li>
+    </ul>
+  </div>
+</body>
+</html>
